@@ -17,6 +17,7 @@ RUN npx tsc
 # their own fake Bitbucket on loopback, so the container needs no network.
 FROM builder AS test
 WORKDIR /app
+COPY scripts/ ./scripts/
 COPY test/ ./test/
 # No path argument: the runner discovers *.test.js itself.
 CMD ["node", "--test"]

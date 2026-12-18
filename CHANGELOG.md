@@ -8,7 +8,7 @@ Each release is published to npm, Docker Hub and the MCP Registry from the same 
 
 ## [1.0.0]
 
-First release. Not yet published to npm, Docker Hub or the MCP Registry.
+First release.
 
 ### Added
 
@@ -20,3 +20,4 @@ First release. Not yet published to npm, Docker Hub or the MCP Registry.
 - `list_repos` without an allowlist walks the credentials' workspaces, since Bitbucket removed the cross-workspace repository list (CHANGE-2770).
 - Repository URLs on `ssh.bitbucket.org`, Bitbucket's new SSH host (CHANGE-3530), are accepted.
 - Size limits for diffs, files and logs, and a page limit for lists, each named in the output when it cuts something.
+- Releases cut from GitHub Actions: the Release workflow bumps the version, writes the release notes from this changelog, tags, and publishes to Docker Hub, npm and the MCP Registry.

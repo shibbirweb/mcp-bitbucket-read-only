@@ -46,7 +46,7 @@ One class per tool, in its own file named after the class, extending `RepoTool` 
 
 ## Versioning and releasing
 
-`package.json` is the single source of truth; never hardcode a version. Bump with `npm version patch --no-git-tag-version` (or minor, major), which also syncs `README.dockerhub.md` and `server.json`. Merge to `master` with CI green, then publish a GitHub release. `docs/wiki/Release-Process.md` has the details, including the one-time manual first npm publish.
+`package.json` is the single source of truth; never hardcode a version, and never bump it by hand. Releases are cut on GitHub: put the changes under `## [Unreleased]` in `CHANGELOG.md`, merge to `master` with CI green, then **Actions, Release, Run workflow** with `patch`, `minor` or `major` (`current` releases the version already in `package.json`). `release.yml` bumps the version (syncing `README.dockerhub.md` and `server.json`), turns `[Unreleased]` into the version's section, runs the suite, commits `chore: release X.Y.Z`, tags, creates the GitHub release with the changelog section as its notes, and starts the Docker Hub, npm and MCP Registry publish workflows. `scripts/changelog.mjs` does the changelog part. `docs/wiki/Release-Process.md` has the details, including the one-time npm setup.
 
 ## Documentation
 
