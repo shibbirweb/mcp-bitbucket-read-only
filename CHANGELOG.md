@@ -6,6 +6,8 @@ Each release is published to npm, Docker Hub, the GitHub Container Registry and 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-18
+
 ### Added
 
 - Docker images are also published to the GitHub Container Registry, as `ghcr.io/shibbirweb/mcp-bitbucket-read-only`, with the same tags as on Docker Hub.
