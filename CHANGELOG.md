@@ -6,6 +6,8 @@ Each release is published to npm, Docker Hub and the MCP Registry from the same 
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-18
+
 ### Changed
 
 - npm releases publish through the npm trusted publisher (OIDC) alone; the `NPM_TOKEN` fallback that published 1.0.0 has been removed.

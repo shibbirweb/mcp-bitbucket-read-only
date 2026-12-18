@@ -1,6 +1,6 @@
 {
   "name": "@shibbirweb/mcp-bitbucket-read-only",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A read-only MCP server for Bitbucket Cloud: pull requests, code, pipelines, deployments and code search, with an optional repository allowlist.",
   "license": "MIT",
   "author": "Md. Shibbir Ahmed <shibbirweb@gmail.com>",

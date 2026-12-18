@@ -27,7 +27,7 @@ Works with Claude Desktop, Claude Code, and any other [MCP](https://modelcontext
 
 ## Supported tags
 
-`1.0.0`, `1.0`, `1`, `latest`, built for `linux/amd64` and `linux/arm64`.
+`1.0.1`, `1.0`, `1`, `latest`, built for `linux/amd64` and `linux/arm64`.
 
 Source, issues and full documentation: <https://github.com/shibbirweb/mcp-bitbucket-read-only>
 
