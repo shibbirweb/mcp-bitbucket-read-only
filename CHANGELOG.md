@@ -2,9 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-Each release is published to npm, Docker Hub and the MCP Registry from the same tag. Where a version reaches one channel but not another, the entry says so.
+Each release is published to npm, Docker Hub, the GitHub Container Registry and the MCP Registry from the same tag. Where a version reaches one channel but not another, the entry says so.
 
 ## [Unreleased]
+
+### Added
+
+- Docker images are also published to the GitHub Container Registry, as `ghcr.io/shibbirweb/mcp-bitbucket-read-only`, with the same tags as on Docker Hub.
 
 ## [1.0.1] - 2026-12-18
 

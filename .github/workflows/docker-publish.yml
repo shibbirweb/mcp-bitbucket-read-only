@@ -1,4 +1,8 @@
-name: Publish to Docker Hub
+name: Publish container images
+
+# One multi-arch build, pushed to Docker Hub and to the GitHub Container
+# Registry (GHCR) under the same tags. Docker Hub stays the primary listing:
+# server.json and the MCP Registry name the Docker Hub image.
 
 on:
   release:
@@ -20,6 +24,7 @@ permissions:
 
 env:
   IMAGE_NAME: shibbirweb/mcp-bitbucket-read-only
+  GHCR_IMAGE: ghcr.io/shibbirweb/mcp-bitbucket-read-only
 
 jobs:
   # Publishing something that was never tested is how a broken release
@@ -63,6 +68,10 @@ jobs:
     name: Build and push
     needs: [verify, check-tag]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Push to GHCR with the job's own token; no secret is needed for it.
+      packages: write
 
     steps:
       - uses: actions/checkout@v4
@@ -86,11 +95,19 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Compute tags
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.IMAGE_NAME }}
+          images: |
+            ${{ env.IMAGE_NAME }}
+            ${{ env.GHCR_IMAGE }}
           tags: |
             type=semver,pattern={{version}},value=${{ inputs.tag }}
             type=semver,pattern={{major}}.{{minor}},value=${{ inputs.tag }}
@@ -128,5 +145,6 @@ jobs:
             echo "${{ steps.meta.outputs.tags }}"
             echo '```'
             echo
+            echo "Registries: Docker Hub, GitHub Container Registry"
             echo "Platforms: linux/amd64, linux/arm64"
           } >> "$GITHUB_STEP_SUMMARY"

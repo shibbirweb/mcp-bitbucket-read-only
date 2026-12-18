@@ -168,7 +168,7 @@ Nothing to install but Docker:
 }
 ```
 
-`-e NAME` with no value passes the variable through from `env`, so the token never appears in the `args`. The image is built for `linux/amd64` and `linux/arm64` and runs as an unprivileged user. More in the [Docker guide](https://github.com/shibbirweb/mcp-bitbucket-read-only/wiki/Docker).
+`-e NAME` with no value passes the variable through from `env`, so the token never appears in the `args`. The image is built for `linux/amd64` and `linux/arm64` and runs as an unprivileged user. The same image, with the same tags, is on GitHub Container Registry as `ghcr.io/shibbirweb/mcp-bitbucket-read-only`. More in the [Docker guide](https://github.com/shibbirweb/mcp-bitbucket-read-only/wiki/Docker).
 
 ---
 

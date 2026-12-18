@@ -6,7 +6,7 @@ This is a standalone project, not part of the KP Dashboard product. The monorepo
 
 ## What this is
 
-A read-only MCP server for Bitbucket Cloud: pull requests, code, pipelines, deployments and code search, with an optional repository allowlist. TypeScript, ESM, Node 22, no framework. Distributed three ways from one codebase: an npm package, a Docker image, and a listing on the MCP Registry.
+A read-only MCP server for Bitbucket Cloud: pull requests, code, pipelines, deployments and code search, with an optional repository allowlist. TypeScript, ESM, Node 22, no framework. Distributed three ways from one codebase: an npm package, a Docker image (on Docker Hub and the GitHub Container Registry), and a listing on the MCP Registry.
 
 It follows the architecture of `mcp-db-read-only`. Deep documentation lives in `docs/wiki/`. Read `docs/wiki/Architecture.md` before changing structure, and `docs/wiki/Read-Only-Enforcement.md` before touching anything in `src/bitbucket/`.
 
@@ -46,7 +46,7 @@ One class per tool, in its own file named after the class, extending `RepoTool` 
 
 ## Versioning and releasing
 
-`package.json` is the single source of truth; never hardcode a version, and never bump it by hand. Releases are cut on GitHub: put the changes under `## [Unreleased]` in `CHANGELOG.md`, merge to `master` with CI green, then **Actions, Release, Run workflow** with `patch`, `minor` or `major` (`current` releases the version already in `package.json`). `release.yml` bumps the version (syncing `README.dockerhub.md` and `server.json`), turns `[Unreleased]` into the version's section, runs the suite, commits `chore: release X.Y.Z`, tags, creates the GitHub release with the changelog section as its notes, and starts the Docker Hub, npm and MCP Registry publish workflows. `scripts/changelog.mjs` does the changelog part. `docs/wiki/Release-Process.md` has the details, including the one-time npm setup.
+`package.json` is the single source of truth; never hardcode a version, and never bump it by hand. Releases are cut on GitHub: put the changes under `## [Unreleased]` in `CHANGELOG.md`, merge to `master` with CI green, then **Actions, Release, Run workflow** with `patch`, `minor` or `major` (`current` releases the version already in `package.json`). `release.yml` bumps the version (syncing `README.dockerhub.md` and `server.json`), turns `[Unreleased]` into the version's section, runs the suite, commits `chore: release X.Y.Z`, tags, creates the GitHub release with the changelog section as its notes, and starts the container image (Docker Hub and GHCR), npm and MCP Registry publish workflows. `scripts/changelog.mjs` does the changelog part. `docs/wiki/Release-Process.md` has the details, including the one-time npm setup.
 
 ## Documentation
 
