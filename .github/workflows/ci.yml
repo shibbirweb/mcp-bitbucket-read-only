@@ -1,0 +1,239 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+  # Called by the publish workflows, so a release is verified by exactly the
+  # same jobs as a pull request, against the ref being released.
+  workflow_call:
+    inputs:
+      ref:
+        description: "Ref to check out. Defaults to the triggering ref."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # The integration tests run the real server against a local fake of the
+      # Bitbucket API, so nothing here needs a secret or the network.
+      - name: Build and test
+        run: npm test
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      # Registers a current QEMU for the arm64 build. Without it BuildKit falls
+      # back to its own bundled emulator, which can die with SIGILL running
+      # Node 22 under arm64.
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      # Both target platforms, without pushing, so a Dockerfile change that
+      # only breaks arm64 is caught on the pull request rather than at release.
+      - name: Build release image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: runtime
+          platforms: linux/amd64,linux/arm64
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build test image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: test
+          load: true
+          tags: mcp-bitbucket-read-only:test
+          cache-from: type=gha
+
+      - name: Run the tests inside the image
+        run: docker run --rm mcp-bitbucket-read-only:test
+
+      # The server exits only on a signal, so timeout ends it once the replies
+      # are in.
+      - name: Smoke test the MCP handshake
+        run: |
+          set -euo pipefail
+          output=$(printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+            | timeout 30 docker run -i --rm mcp-bitbucket-read-only:test node dist/index.js || true)
+          echo "$output"
+          echo "$output" | grep -q '"name":"get_pr_diff"'
+          echo "$output" | grep -q '"name":"read_file"'
+          echo "$output" | grep -q '"name":"get_pipeline_step_log"'
+
+  npm-package:
+    name: npm package
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      # README.dockerhub.md and server.json carry the version as data and
+      # cannot read package.json, so they are what a bump can leave behind.
+      - name: Assert the version is in sync everywhere
+        run: node scripts/sync-version.mjs --check
+
+      # The MCP registry verifies ownership by matching server.json against the
+      # published artifacts. A mismatch is rejected at publish time, which is
+      # after the npm version is already immutable.
+      - name: Assert server.json agrees with package.json
+        run: |
+          node -e '
+            const pkg = require("./package.json");
+            const server = require("./server.json");
+            const npmEntry = server.packages.find((entry) => entry.registryType === "npm");
+            const ociEntry = server.packages.find((entry) => entry.registryType === "oci");
+            const problems = [];
+            if (server.name !== pkg.mcpName) {
+              problems.push(`server.json name ${server.name} != package.json mcpName ${pkg.mcpName}`);
+            }
+            if (!npmEntry || npmEntry.identifier !== pkg.name) {
+              problems.push(`server.json npm identifier ${npmEntry && npmEntry.identifier} != package.json name ${pkg.name}`);
+            }
+            if (!ociEntry) {
+              problems.push("server.json has no oci package entry");
+            }
+            if (server.description.length > 100) {
+              problems.push(`server.json description is ${server.description.length} characters; the registry allows 100`);
+            }
+            if (problems.length > 0) {
+              console.error("::error::" + problems.join("; "));
+              process.exit(1);
+            }
+            console.log(`server.json agrees with package.json (${server.name})`);
+          '
+
+      # Everything below runs against the tarball, the only artifact npm users
+      # receive. dist/ is gitignored, so prepack is what puts it in there.
+      - name: Pack the tarball
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/pkg
+          npm pack --pack-destination /tmp/pkg
+          ls -l /tmp/pkg
+
+      - name: Assert the tarball ships dist and nothing else
+        run: |
+          set -euo pipefail
+          npm pack --dry-run --json > /tmp/pack.json
+          node -e '
+            const packed = JSON.parse(require("fs").readFileSync("/tmp/pack.json", "utf8"));
+            const files = packed[0].files.map((file) => file.path);
+            console.log(files.join("\n"));
+            const leaked = files.filter((path) => /^(src|test|docs)\//.test(path));
+            if (leaked.length > 0) {
+              console.error("::error::Tarball contains files it should not ship: " + leaked.join(", "));
+              process.exit(1);
+            }
+            if (!files.includes("dist/index.js")) {
+              console.error("::error::Tarball is missing dist/index.js");
+              process.exit(1);
+            }
+          '
+
+      - name: Install the tarball into a clean project
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/consumer
+          cd /tmp/consumer
+          npm init -y > /dev/null
+          npm install /tmp/pkg/*.tgz
+
+      # npx resolves through the bin link, so a missing shebang or a lost
+      # executable bit breaks every npm user while the Docker path stays green.
+      - name: Assert the bin is linked, executable and has a shebang
+        run: |
+          set -euo pipefail
+          bin=/tmp/consumer/node_modules/.bin/mcp-bitbucket-read-only
+          test -x "$bin"
+          target=$(readlink -f "$bin")
+          echo "$bin -> $target"
+          head -1 "$target" | grep -qx '#!/usr/bin/env node'
+
+      # Pins what the unit tests cannot see: the annotations clients read and
+      # the version reported over the wire, through the installed binary.
+      - name: Smoke test the MCP handshake through the installed bin
+        run: |
+          set -euo pipefail
+          cd /tmp/consumer
+          output=$(printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+            | timeout 30 ./node_modules/.bin/mcp-bitbucket-read-only || true)
+          echo "$output"
+          echo "$output" | grep -q '"name":"get_pr_diff"'
+          echo "$output" | grep -q '"readOnlyHint":true'
+          version=$(node -p "require('/tmp/consumer/node_modules/@shibbirweb/mcp-bitbucket-read-only/package.json').version")
+          echo "$output" | grep -q "\"version\":\"$version\""
+
+          echo "$output" > /tmp/tools.jsonl
+          node -e '
+            const lines = require("fs").readFileSync("/tmp/tools.jsonl", "utf8").trim().split("\n");
+            const listing = lines.map((line) => JSON.parse(line)).find((message) => message.id === 2);
+            const required = ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"];
+            const incomplete = listing.result.tools.filter(
+              (tool) => required.some((hint) => typeof (tool.annotations || {})[hint] !== "boolean")
+            );
+            if (incomplete.length > 0) {
+              console.error("::error::Tools missing explicit hints: " + incomplete.map((t) => t.name).join(", "));
+              process.exit(1);
+            }
+            const untitled = listing.result.tools.filter((tool) => !(tool.annotations || {}).title || !tool.title);
+            if (untitled.length > 0) {
+              console.error("::error::Tools missing a title: " + untitled.map((t) => t.name).join(", "));
+              process.exit(1);
+            }
+            console.log(`all ${listing.result.tools.length} tools declare a title and all four hints`);
+          '

@@ -1,0 +1,145 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.shibbirweb/mcp-bitbucket-read-only",
+  "title": "Bitbucket (read-only)",
+  "description": "Read-only Bitbucket Cloud: pull requests, code, pipelines, deployments and code search.",
+  "version": "1.0.0",
+  "websiteUrl": "https://github.com/shibbirweb/mcp-bitbucket-read-only#readme",
+  "repository": {
+    "url": "https://github.com/shibbirweb/mcp-bitbucket-read-only",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@shibbirweb/mcp-bitbucket-read-only",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "BITBUCKET_EMAIL",
+          "description": "Atlassian account email that owns BITBUCKET_API_TOKEN",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "BITBUCKET_API_TOKEN",
+          "description": "Atlassian API token with read-only Bitbucket scopes, sent as Basic auth with the email",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": true
+        },
+        {
+          "name": "BITBUCKET_ACCESS_TOKEN",
+          "description": "Repository, project or workspace access token (Bearer), instead of an API token",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": true
+        },
+        {
+          "name": "BITBUCKET_REPOS",
+          "description": "Optional allowlist: workspace/slug, workspace/* or bitbucket.org URLs, comma separated. Unset allows anything the token can read",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "BITBUCKET_MAX_DIFF_BYTES",
+          "description": "Largest diff returned before it is cut. Defaults to 100000",
+          "isRequired": false,
+          "format": "number"
+        },
+        {
+          "name": "BITBUCKET_MAX_FILE_BYTES",
+          "description": "Largest file content returned. Defaults to 200000",
+          "isRequired": false,
+          "format": "number"
+        },
+        {
+          "name": "BITBUCKET_MAX_LOG_BYTES",
+          "description": "Largest pipeline log tail returned. Defaults to 100000",
+          "isRequired": false,
+          "format": "number"
+        },
+        {
+          "name": "BITBUCKET_MAX_PAGES",
+          "description": "Most pages fetched for one list. Defaults to 10",
+          "isRequired": false,
+          "format": "number"
+        },
+        {
+          "name": "BITBUCKET_TIMEOUT_MS",
+          "description": "Per-request timeout in milliseconds. Defaults to 30000",
+          "isRequired": false,
+          "format": "number"
+        }
+      ]
+    },
+    {
+      "registryType": "oci",
+      "identifier": "docker.io/shibbirweb/mcp-bitbucket-read-only:1.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "BITBUCKET_EMAIL",
+          "description": "Atlassian account email that owns BITBUCKET_API_TOKEN",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "BITBUCKET_API_TOKEN",
+          "description": "Atlassian API token with read-only Bitbucket scopes, sent as Basic auth with the email",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": true
+        },
+        {
+          "name": "BITBUCKET_ACCESS_TOKEN",
+          "description": "Repository, project or workspace access token (Bearer), instead of an API token",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": true
+        },
+        {
+          "name": "BITBUCKET_REPOS",
+          "description": "Optional allowlist: workspace/slug, workspace/* or bitbucket.org URLs, comma separated. Unset allows anything the token can read",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "BITBUCKET_MAX_DIFF_BYTES",
+          "description": "Largest diff returned before it is cut. Defaults to 100000",
+          "isRequired": false,
+          "format": "number"
+        },
+        {
+          "name": "BITBUCKET_MAX_FILE_BYTES",
+          "description": "Largest file content returned. Defaults to 200000",
+          "isRequired": false,
+          "format": "number"
+        },
+        {
+          "name": "BITBUCKET_MAX_LOG_BYTES",
+          "description": "Largest pipeline log tail returned. Defaults to 100000",
+          "isRequired": false,
+          "format": "number"
+        },
+        {
+          "name": "BITBUCKET_MAX_PAGES",
+          "description": "Most pages fetched for one list. Defaults to 10",
+          "isRequired": false,
+          "format": "number"
+        },
+        {
+          "name": "BITBUCKET_TIMEOUT_MS",
+          "description": "Per-request timeout in milliseconds. Defaults to 30000",
+          "isRequired": false,
+          "format": "number"
+        }
+      ]
+    }
+  ]
+}
