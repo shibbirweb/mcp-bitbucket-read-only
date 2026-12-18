@@ -132,8 +132,17 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish --provenance --access public --tag "${{ steps.disttag.outputs.value }}"
 
+      # npm picks the credential itself and does not report which one it used,
+      # so the summary states what was available: OIDC alone proves the trusted
+      # publisher works.
       - name: Summary
+        env:
+          HAS_NPM_TOKEN: ${{ secrets.NPM_TOKEN != '' }}
         run: |
+          auth="trusted publishing (OIDC)"
+          if [ "$HAS_NPM_TOKEN" = "true" ]; then
+            auth="trusted publishing (OIDC), with the NPM_TOKEN secret available as a fallback"
+          fi
           {
             echo "### Published to npm"
             echo
@@ -142,5 +151,5 @@ jobs:
             echo '```'
             echo
             echo "dist-tag: ${{ steps.disttag.outputs.value }}"
-            echo "auth: trusted publishing (OIDC)"
+            echo "auth: $auth"
           } >> "$GITHUB_STEP_SUMMARY"
