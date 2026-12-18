@@ -1,6 +1,17 @@
-# Read-Only Enforcement
+# Read Only Enforcement
 
 Two independent layers. A bug in one must not become a write.
+
+```mermaid
+flowchart LR
+    T["A tool call"] --> L1{"Layer one: this server<br/>a reading method,<br/>to the API origin?"}
+    L1 -->|"no"| N["Never built<br/>(no method exists for it)"]
+    L1 -->|"yes"| L2{"Layer two: Bitbucket<br/>does the token's scope<br/>allow it?"}
+    L2 -->|"a read"| A["Answered"]
+    L2 -->|"a write"| R["Refused by Bitbucket"]
+```
+
+Layer one is this code, reviewed and tested. Layer two is Bitbucket itself, and does not depend on this code at all: even if layer one had a bug that sent a write, a read-scoped token could not perform it.
 
 ## Layer one: the server can only read
 
@@ -35,11 +46,22 @@ The pipeline log exception exists because Bitbucket serves logs through a redire
 
 ## Layer two: the token can only read
 
-The README tells users to create an API token with read scopes only. With such a token Bitbucket refuses any write whatever the server sends.
+The README and [Tokens and Access](Tokens-and-Access) tell users to create an API token with `read:` scopes only, and list which scope each tool needs. No tool needs a `write:`, `admin:` or `delete:` scope. With a read-scoped token Bitbucket refuses any write, whatever the server sends.
+
+This is also why the server has no branch restrictions tool: Bitbucket only returns branch restrictions to a token with an admin scope, and asking users for one would weaken this layer for everything else.
 
 ## The allowlist
 
 `BITBUCKET_REPOS` narrows which repositories the server touches. It is checked in `RepoTool` before a request is built, so a refused repository is never contacted. Code search results from repositories outside it are dropped. It fails closed: a configured but entirely invalid allowlist allows nothing.
+
+## What the server never does
+
+- Write to disk. The server keeps no files, caches or logs of its own.
+- Send anything anywhere but the Bitbucket API (and, without credentials, the signed log URL Bitbucket redirects to).
+- Read deployment environment variables, even though a read scope would allow it: some hold credentials.
+- Print the token: not at startup, not in errors, not in tool output. `Credentials.describe()` is the only form ever logged.
+
+`PRIVACY.md` states publicly what is sent where and what is kept, so keep it in step with this list: a change to either is a policy change.
 
 ## Output
 

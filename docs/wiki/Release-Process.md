@@ -1,6 +1,6 @@
 # Release Process
 
-Five workflows in `.github/workflows/`.
+Six workflows in `.github/workflows/`.
 
 | Workflow | Trigger | Does |
 | --- | --- | --- |
@@ -9,6 +9,7 @@ Five workflows in `.github/workflows/`.
 | `npm-publish.yml` | GitHub release published, manual | Runs `ci.yml` against the tag, then publishes the package to npm |
 | `mcp-registry-publish.yml` | GitHub release published, manual | Waits for both artifacts, then publishes `server.json` to the MCP Registry |
 | `wiki.yml` | Push to `master` touching `docs/wiki/**`, manual | Mirrors `docs/wiki/` into the GitHub wiki |
+| `dockerhub-description.yml` | Push to `master` touching `README.dockerhub.md`, manual | Syncs `README.dockerhub.md` and the short description to the Docker Hub page |
 
 The three publish workflows run independently off the same release, so a failure on one does not block the others, and any of them can be re-run on its own from `workflow_dispatch`.
 
